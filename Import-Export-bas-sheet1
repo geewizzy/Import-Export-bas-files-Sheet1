@@ -1,0 +1,67 @@
+Sub ImportAllBasFiles()
+' Import and Export .bas files to vba excel
+Dim folderPath As String
+Dim fileName As String
+Dim vbComp As Object
+' Read folder path from Sheet1 B1
+folderPath = ThisWorkbook.Worksheets("Sheet1").Range("B1").Value
+' Ensure folder path ends with backslash
+If Right(folderPath, 1) <> "\" Then
+folderPath = folderPath & "\"
+End If
+' Check folder exists
+If Dir(folderPath, vbDirectory) = "" Then
+MsgBox "Folder not found: " & folderPath, vbCritical
+Exit Sub
+End If
+' Loop all .bas files
+fileName = Dir(folderPath & "*.bas")
+If fileName = "" Then
+MsgBox "No .bas files found in folder.", vbInformation
+Exit Sub
+End If
+Application.ScreenUpdating = False
+Do While fileName <> ""
+' Import module
+ThisWorkbook.VBProject.VBComponents.Import folderPath & fileName
+fileName = Dir
+Loop
+Application.ScreenUpdating = True
+MsgBox "All .bas files imported successfully.", vbInformation
+End Sub
+'
+Sub ExportAllModules()
+Dim folderPath As String
+Dim vbComp As Object
+Dim filePath As String
+' Read folder path from Sheet1 B1
+folderPath = ThisWorkbook.Worksheets("Sheet1").Range("B1").Value
+' Ensure folder path ends with backslash
+If Right(folderPath, 1) <> "\" Then
+folderPath = folderPath & "\"
+End If
+' Create folder if missing
+If Dir(folderPath, vbDirectory) = "" Then
+MkDir folderPath
+End If
+Application.ScreenUpdating = False
+' Loop through all components
+For Each vbComp In ThisWorkbook.VBProject.VBComponents
+Select Case vbComp.Type
+Case 1 ' Standard module
+filePath = folderPath & vbComp.Name & ".bas"
+Case 2 ' Class module
+filePath = folderPath & vbComp.Name & ".cls"
+Case 3 ' UserForm
+filePath = folderPath & vbComp.Name & ".frm"
+Case Else
+' Skip document modules (Sheet1, ThisWorkbook)
+filePath = ""
+End Select
+If filePath <> "" Then
+vbComp.Export filePath
+End If
+Next vbComp
+Application.ScreenUpdating = True
+MsgBox "All modules exported to:" & vbCrLf & folderPath, vbInformation
+End Sub
